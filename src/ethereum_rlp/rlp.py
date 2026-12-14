@@ -414,7 +414,10 @@ def decode_to_sequence(encoded_sequence: Bytes) -> Sequence[Simple]:
     Decodes a rlp encoded byte stream assuming that the decoded data
     should be of type `Sequence` of objects.
     """
-    return _decode_to_sequence(encoded_sequence, 0, len(encoded_sequence))
+    try:
+        return _decode_to_sequence(encoded_sequence, 0, len(encoded_sequence))
+    except RecursionError as e:
+        raise DecodingError("nesting too deep") from e
 
 
 def decode_joined_encodings(joined_encodings: Bytes) -> Sequence[Simple]:
@@ -422,7 +425,12 @@ def decode_joined_encodings(joined_encodings: Bytes) -> Sequence[Simple]:
     Decodes `joined_encodings`, which is a concatenation of RLP encoded
     objects.
     """
-    return _decode_joined_encodings(joined_encodings, 0, len(joined_encodings))
+    try:
+        return _decode_joined_encodings(
+            joined_encodings, 0, len(joined_encodings)
+        )
+    except RecursionError as e:
+        raise DecodingError("nesting too deep") from e
 
 
 def decode_item_length(encoded_data: Bytes) -> int:
