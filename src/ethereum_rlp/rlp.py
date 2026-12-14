@@ -364,10 +364,16 @@ def _deserialize_to_tuple(
         raise DecodingError("invalid tuple")
     arguments = list(get_args(annotation))
 
-    if arguments[-1] is Ellipsis:
+    if arguments and arguments[-1] is Ellipsis:
         arguments.pop()
         fill_count = len(values) - len(arguments)
         arguments = list(arguments) + [arguments[-1]] * fill_count
+    elif len(arguments) != len(values):
+        expected = len(arguments)
+        actual = len(values)
+        raise DecodingError(
+            f"tuple needs {expected} element(s), but got {actual} instead"
+        )
 
     decoded = []
     for index, (argument, value) in enumerate(zip(arguments, values)):
