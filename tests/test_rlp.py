@@ -556,6 +556,35 @@ def test_decode_to__tuple_bytes() -> None:
         rlp.decode_to(WithTuple, b"\xc1\x79")
 
 
+@pytest.mark.parametrize(
+    ("encoded", "actual"),
+    [
+        (b"\xc1\xc0", 0),
+        (b"\xc2\xc1\x05", 1),
+        (b"\xc8\xc7\x05\x84\x01\x02\x03\x04\x06", 3),
+    ],
+)
+def test_decode_to__tuple_wrong_length(encoded: bytes, actual: int) -> None:
+    message = rf"tuple needs 2 element\(s\), but got {actual} instead"
+    with pytest.raises(DecodingError, match=message):
+        rlp.decode_to(WithTuple, encoded)
+
+
+@dataclass
+class WithEmptyTuple:
+    items: Tuple[()]
+
+
+def test_decode_to__empty_tuple() -> None:
+    assert rlp.decode_to(WithEmptyTuple, b"\xc1\xc0") == WithEmptyTuple(())
+
+
+def test_decode_to__empty_tuple_wrong_length() -> None:
+    message = r"tuple needs 0 element\(s\), but got 1 instead"
+    with pytest.raises(DecodingError, match=message):
+        rlp.decode_to(WithEmptyTuple, b"\xc2\xc1\x01")
+
+
 @dataclass
 class WithEllipsis:
     items: Tuple[Uint, ...]
