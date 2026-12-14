@@ -1,4 +1,5 @@
 import re
+import sys
 from dataclasses import dataclass
 from typing import (
     Annotated,
@@ -725,6 +726,34 @@ def test_decode__multi_char_str() -> None:
 #
 # Testing sequence decoding
 #
+
+
+def _deeply_nested_list() -> bytes:
+    """
+    Encode an empty list wrapped in more lists than the recursion limit.
+    """
+    encoded = b"\xc0"
+    for _ in range(sys.getrecursionlimit()):
+        length = len(encoded)
+        if length < 56:
+            prefix = bytes([0xC0 + length])
+        else:
+            length_bytes = length.to_bytes((length.bit_length() + 7) // 8)
+            prefix = bytes([0xF7 + len(length_bytes)]) + length_bytes
+        encoded = prefix + encoded
+    return encoded
+
+
+def test_decode__deeply_nested() -> None:
+    encoded = _deeply_nested_list()
+    with pytest.raises(DecodingError, match="nesting too deep"):
+        rlp.decode(encoded)
+    with pytest.raises(DecodingError, match="nesting too deep"):
+        rlp.decode_to_sequence(encoded)
+    with pytest.raises(DecodingError, match="nesting too deep"):
+        rlp.decode_joined_encodings(encoded)
+    with pytest.raises(DecodingError, match="nesting too deep"):
+        rlp.decode_to(Bytes, encoded)
 
 
 def test_decode_to_sequence__empty() -> None:
